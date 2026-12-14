@@ -74,7 +74,7 @@ What it doesn't preload, and why:
 
 The image builds on the base cluster pod image the operator repository
 publishes, which the Dockerfile names in its build argument `BASE_IMAGE`:
-`ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:main`.
+`ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:v0.1.0`.
 To build on a base image of your own instead, build and push it to the
 local cluster's registry with the operator's
 [`images/base-cluster-pod/build.sh`](https://github.com/educates/cluster-pool-educates-operator/blob/main/images/base-cluster-pod/README.md),
@@ -95,7 +95,7 @@ charts.
 | Variable | Default | What it changes |
 | --- | --- | --- |
 | `IMAGE` | `localhost:5001/cluster-pool/kagent-cluster-pod:latest` | The image's name; with `PUSH=digest`, its repository alone, with no tag |
-| `BASE_IMAGE` | The Dockerfile's, `ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:main` | The base cluster pod image it builds on |
+| `BASE_IMAGE` | The Dockerfile's, `ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:v0.1.0` | The base cluster pod image it builds on |
 | `TARGET_PLATFORMS` | The Docker server's platform | The platforms to build for, separated by commas, such as `linux/amd64,linux/arm64`; each platform but the host's builds under emulation, and the base image must have them all |
 | `BUILDER` | The current Docker context's | The buildx builder; `PUSH=digest` needs one of the docker-container driver, as `docker buildx create` makes |
 | `PUSH` | `1` | `0` builds without pushing; `digest` pushes the image to the repository by its digest alone, with no tag, and writes the digest to `DIGEST_FILE` |

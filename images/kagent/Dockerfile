@@ -9,7 +9,7 @@
 # The base cluster pod image it builds on, as educates/cluster-pool-educates-operator
 # publishes it. A local build can name instead one pushed to the local
 # cluster's registry, such as localhost:5001/cluster-pool/base-cluster-pod:latest.
-ARG BASE_IMAGE=ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:main
+ARG BASE_IMAGE=ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:v0.1.0
 
 FROM ${BASE_IMAGE}
 

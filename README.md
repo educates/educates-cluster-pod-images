@@ -31,9 +31,10 @@ repository publishes at
 its Dockerfile names in the build argument `BASE_IMAGE`. The base image
 keeps the
 [cluster pod image contract](https://github.com/educates/cluster-pool-educates-operator/blob/main/docs/cluster-pod-image-contract.md)
-and installs nothing. The Dockerfiles name `:main`, which the operator
-publishes from each push to its `main`, while the operator has no release.
-A released version is named by a commit here that changes `BASE_IMAGE`.
+and installs nothing. The Dockerfiles name a released version of it,
+`v0.1.0`, published with the operator's release of that version. A later
+release is named by a commit here that changes `BASE_IMAGE`, and the push
+of that commit to `main` publishes `:main` of each image it changes.
 
 A local build can name instead a base image of your own, built with the
 operator's `images/base-cluster-pod/build.sh` and pushed to the Educates
@@ -96,7 +97,7 @@ it by that Dockerfile, so a new kind needs no change to them.
    kagent image's does, and adding what the contract allows:
 
    ```dockerfile
-   ARG BASE_IMAGE=ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:main
+   ARG BASE_IMAGE=ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:v0.1.0
 
    FROM ${BASE_IMAGE}
    ```
