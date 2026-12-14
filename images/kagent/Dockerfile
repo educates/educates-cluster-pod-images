@@ -6,7 +6,10 @@
 # README.md, and the cluster pod image contract,
 # docs/cluster-pod-image-contract.md in educates/cluster-pool-educates-operator.
 
-ARG BASE_IMAGE=localhost:5001/cluster-pool/base-cluster-pod:latest
+# The base cluster pod image it builds on, as educates/cluster-pool-educates-operator
+# publishes it. A local build can name instead one pushed to the local
+# cluster's registry, such as localhost:5001/cluster-pool/base-cluster-pod:latest.
+ARG BASE_IMAGE=ghcr.io/educates/cluster-pool-educates-operator/base-cluster-pod:main
 
 FROM ${BASE_IMAGE}
 
