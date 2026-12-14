@@ -3,10 +3,10 @@
 # A push to main publishes, as :main, the image of each kind of cluster it
 # changes, which hack/changed-images.sh finds. A tag <kind>/v1.2.3 publishes
 # that kind's image as v1.2.3 and :latest. A manual run on main rebuilds
-# :main of the kind it names, or of every kind, which picks up a base image
-# that moved under an unchanged Dockerfile. Each image goes to
-# ghcr.io/<owner>/educates-cluster-pod-images/<kind> as one manifest list of
-# linux/amd64 and linux/arm64.
+# :main of the kind it names, or of every kind, for an image whose files
+# didn't change, such as one that preloads an image by a moving tag. Each
+# image goes to ghcr.io/<owner>/educates-cluster-pod-images/<kind> as one
+# manifest list of linux/amd64 and linux/arm64.
 name: Release
 
 on:

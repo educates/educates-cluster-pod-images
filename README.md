@@ -67,8 +67,9 @@ holds both platforms. Images go to
 `ghcr.io/<owner>/educates-cluster-pod-images/<kind>`, the owner being this
 repository's, lowercased.
 
-A manual run rebuilds an image whose own files didn't change, such as
-when the base image's `:main` moved under it:
+A manual run rebuilds an image whose own files didn't change, such as to
+take a new build of an image it preloads by a moving tag, as the kagent
+image preloads `ghcr.io/astral-sh/uv:latest`:
 
 ```sh
 gh workflow run release.yaml --ref main --field kind=kagent
