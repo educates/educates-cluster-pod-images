@@ -109,11 +109,12 @@ pins, while holding only the platform pulled.
 
 GitHub Actions publish the image at
 `ghcr.io/educates/educates-cluster-pod-images/kagent` for amd64 and
-arm64: `:main` from each push to `main` that changes it, and from a tag
-`kagent/v1.2.3` that version, `v1.2.3`, and `:latest`. Each platform is
-built natively, on a runner of its architecture, by `build.sh` with
-`PUSH=digest`, so that its preloaded images are its own, and a last job
-merges the two digests into one manifest list, with no emulation. The
+arm64: `:main` from each push to `main` that changes it and from a manual
+run of the Release workflow on `main`, and from a tag `kagent/v1.2.3` that
+version, `v1.2.3`, and `:latest`. Each platform is built natively, on a
+runner of its architecture, by `build.sh` with `PUSH=digest`, so that its
+preloaded images are its own, and a last job merges the two digests into
+one manifest list, with no emulation. The
 [repository's README](../../README.md#publishing) says when each workflow
 runs.
 

@@ -2,7 +2,9 @@
 #
 # A push to main publishes, as :main, the image of each kind of cluster it
 # changes, which hack/changed-images.sh finds. A tag <kind>/v1.2.3 publishes
-# that kind's image as v1.2.3 and :latest. Each image goes to
+# that kind's image as v1.2.3 and :latest. A manual run on main rebuilds
+# :main of the kind it names, or of every kind, which picks up a base image
+# that moved under an unchanged Dockerfile. Each image goes to
 # ghcr.io/<owner>/educates-cluster-pod-images/<kind> as one manifest list of
 # linux/amd64 and linux/arm64.
 name: Release
@@ -13,6 +15,12 @@ on:
       - main
     tags:
       - "*/v*"
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: The kind of cluster whose :main to rebuild, such as kagent; empty for every kind
+        type: string
+        default: ""
 
 # Deliberately no cancel-in-progress: cancelling half of a publish leaves one
 # platform's image pushed by digest with no manifest list naming it.
@@ -58,6 +66,19 @@ jobs:
               || { echo "::error::${tag} names no kind of cluster: images/${kind}/Dockerfile is not there"; exit 1; }
             kinds="$(jq -cn --arg kind "${kind}" '[$kind]')"
             release=true
+          elif [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then
+            [[ "${GITHUB_REF}" == refs/heads/main ]] \
+              || { echo "::error::a manual run publishes :main, so it runs on main, not ${GITHUB_REF}"; exit 1; }
+            if [[ -n "${KIND_INPUT}" ]]; then
+              [[ "${KIND_INPUT}" =~ ^[a-z0-9][a-z0-9-]*$ && -f "images/${KIND_INPUT}/Dockerfile" ]] \
+                || { echo "::error::${KIND_INPUT} names no kind of cluster: images/${KIND_INPUT}/Dockerfile is not there"; exit 1; }
+              kinds="$(jq -cn --arg kind "${KIND_INPUT}" '[$kind]')"
+            else
+              # With no base commit, changed-images.sh names every kind.
+              kinds="$(hack/changed-images.sh "" "${GITHUB_SHA}")"
+            fi
+            version=main
+            release=false
           else
             kinds="$(hack/changed-images.sh "${BEFORE_SHA}" "${GITHUB_SHA}")"
             version=main
@@ -73,6 +94,7 @@ jobs:
           } >>"${GITHUB_OUTPUT}"
         env:
           BEFORE_SHA: ${{ github.event.before }}
+          KIND_INPUT: ${{ inputs.kind }}
 
   # Each platform on a runner of its architecture, with no QEMU: an image
   # downloads binaries for its architecture and preloads images of its

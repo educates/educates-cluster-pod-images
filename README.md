@@ -56,6 +56,7 @@ leaves free, and runs the image's `build.sh`.
 | A pull request | CI | Builds each image the pull request changes, and pushes nothing |
 | A push to `main` | Release | Publishes `:main` of each image the push changes |
 | A tag `<kind>/vX.Y.Z` | Release | Publishes that kind's image as `vX.Y.Z` and `:latest` |
+| A manual run on `main` | Release | Rebuilds `:main` of the kind named in its `kind` input, or of every kind when it is empty |
 
 An image changes when a file in its directory does, and every image
 changes when `images/preload.sh`, `hack/changed-images.sh` or a workflow
@@ -64,6 +65,13 @@ merges the two digests into one manifest list, tags it, and checks that it
 holds both platforms. Images go to
 `ghcr.io/<owner>/educates-cluster-pod-images/<kind>`, the owner being this
 repository's, lowercased.
+
+A manual run rebuilds an image whose own files didn't change, such as
+when the base image's `:main` moved under it:
+
+```sh
+gh workflow run release.yaml --ref main --field kind=kagent
+```
 
 To release version 1.0.0 of the kagent image:
 
