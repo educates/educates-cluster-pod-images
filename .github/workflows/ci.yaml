@@ -1,0 +1,105 @@
+# The pull request build.
+#
+# Builds the image of each kind of cluster a pull request changes, for amd64
+# and arm64, each on a runner of its own architecture, and pushes nothing.
+# hack/changed-images.sh says which kinds changed. Each image's build.sh
+# owns what building it means, its preloads included, so the build here is
+# the one local work runs.
+name: CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Find the changed images
+    runs-on: ubuntu-latest
+    outputs:
+      kinds: ${{ steps.kinds.outputs.kinds }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - id: kinds
+        run: |
+          set -euo pipefail
+          kinds="$(hack/changed-images.sh "${BASE_SHA}" "${HEAD_SHA}")"
+          echo "Images to build: ${kinds}"
+          echo "kinds=${kinds}" >>"${GITHUB_OUTPUT}"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+  # Each platform on a runner of its architecture, with no QEMU: an image
+  # downloads binaries for its architecture and preloads images of its
+  # platform, so a cross build would run those steps under emulation.
+  build:
+    name: Build ${{ matrix.kind }} (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.kinds != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: ${{ fromJSON(needs.changes.outputs.kinds) }}
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: read # pull the base image from GHCR
+    steps:
+      - uses: actions/checkout@v5
+
+      # A cluster pod image outgrows what a runner leaves free: the kagent
+      # image is about 3.7 GB, with about 1.1 GB of preloaded images per
+      # platform that build.sh pulls and saves before the build copies them
+      # in. These are toolchains no image build uses.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /usr/local/share/boost /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      # build.sh saves the preloaded images with docker save --platform,
+      # which keeps an image's index only with the containerd image store,
+      # the store local work uses.
+      - uses: docker/setup-docker-action@v5
+        with:
+          daemon-config: |
+            {
+              "features": {
+                "containerd-snapshotter": true
+              }
+            }
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Into the daemon's own image store, with its default builder, and no
+      # further: PUSH=0 pushes nothing.
+      - name: Build
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/educates-cluster-pod-images/${CLUSTER_KIND}:ci" \
+            "images/${CLUSTER_KIND}/build.sh"
+          df -h /
+        env:
+          CLUSTER_KIND: ${{ matrix.kind }}
+          TARGET_PLATFORMS: linux/${{ matrix.arch }}
+          PUSH: "0"
